@@ -72,6 +72,7 @@ runs:
         SETUPDUNEWORKSPACE: ${{ inputs.workspace }}
         SETUPDUNEDISPLAY: ${{ inputs.display }}
         SETUPDUNESTEPS: ${{ inputs.steps }}
+        SETUPDUNEARCH: ${{ runner.arch }}
         OS: ${{ runner.os }}
         ACTIONPATH: ${{ github.action_path }}
       run: |

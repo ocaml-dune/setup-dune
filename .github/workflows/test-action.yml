@@ -22,6 +22,14 @@ jobs:
         fault: [false]
         traces-as-artifact: [on-failure]
         include:
+          - # A prerelease, which only has binaries in the release of ocaml/dune
+            runs-on: ubuntu-24.04-arm
+            version: 3.26.0_alpha1
+            steps: all
+            display: short
+            cache-prefix: v1
+            fault: false
+            traces-as-artifact: on-failure
           - # A strange case: faulty because it doesn’t install the depexts,
             # using a specific dune-workspace and with verbose log
             runs-on: ubuntu-latest

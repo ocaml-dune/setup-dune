@@ -51,6 +51,16 @@ The `version` can have the following special values:
 - `latest` for the latest stable release of dune: for CI systems that want more
   stable use of dune package management.
 
+Any other value is the tag of a [release of Dune], such as `3.25.0` or
+`3.26.0_alpha1`.
+
+The binaries of `latest` and of specific versions are downloaded from the
+[release of Dune], if it has one for the platform, and their checksum is verified.
+This is the case for Dune 3.26 and later. Otherwise, and for `nightly`, they are
+downloaded from [get.dune.build](https://nightly.dune.build/).
+
+[release of Dune]: https://github.com/ocaml/dune/releases
+
 `steps` should be either a space-separated list of the steps to perform or one
 of two special values.
 
