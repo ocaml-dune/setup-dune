@@ -48,19 +48,61 @@ dune_trace() {
   fi
 }
 
+# Install the Dune binary attached to the release of ocaml/dune with the given
+# tag. Return 1 if there is none for this platform
+install-from-release() {
+  case "$OS,$SETUPDUNEARCH" in
+    Linux,X64)   target=x86_64-unknown-linux-musl ;;
+    Linux,ARM64) target=aarch64-unknown-linux-musl ;;
+    macOS,X64)   target=x86_64-apple-darwin ;;
+    macOS,ARM64) target=aarch64-apple-darwin ;;
+    *) return 1 ;;
+  esac
+  name="dune-$1-$target"
+  url="https://github.com/ocaml/dune/releases/download/$1"
+  tmp="$(mktemp -d)"
+  if ! (set -x; cd "$tmp" && \
+        curl -fsSL --fail-early --remote-name-all \
+          "$url/$name.tar.gz" "$url/SHA256SUMS"); then
+    rm -r "$tmp"
+    return 1
+  fi
+  sha256="shasum -a 256"
+  command -v shasum > /dev/null || sha256=sha256sum
+  (cd "$tmp" && grep -F "  $name.tar.gz" SHA256SUMS | $sha256 -c -) \
+    || abort "the checksum of $name.tar.gz is wrong"
+  tar -xzf "$tmp/$name.tar.gz" -C "$tmp" || abort "cannot extract $name.tar.gz"
+  mkdir -p "$HOME/.local/bin"
+  mv -f "$tmp/$name/dune" "$HOME/.local/bin/dune" || abort "cannot install dune"
+  rm -r "$tmp"
+}
+
 install-dune() {
-  # Whether the version should be explicit set in the installer
+  # The tag of the release, and whether the version should be explicitly set in
+  # the installer
   case "$SETUPDUNEVERSION" in
     nightly|dev)
+      tag=
       explicit=
       ;;
-    latest|*)
+    latest)
+      # This redirects to the page of the latest release
+      tag="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
+        https://github.com/ocaml/dune/releases/latest)" || tag=
+      tag="${tag##*/}"
+      explicit=y
+      ;;
+    *)
+      tag="$SETUPDUNEVERSION"
       explicit=y
       ;;
   esac
+  if test -z "$tag" || ! install-from-release "$tag"; then
+    (set -x;
+      curl -fsSL https://get.dune.build/install | \
+        sh -s ${explicit:+-- --release "$SETUPDUNEVERSION"})
+  fi
   (set -x;
-    curl -fsSL https://get.dune.build/install | \
-      sh -s ${explicit:+-- --release "$SETUPDUNEVERSION"}
     command -v dune
     dune --version)
   case "$(dune --version)" in
